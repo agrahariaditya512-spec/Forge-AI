@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGE — AI Training Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #040406;
+    --surface: #0a0a0f;
+    --surface2: #0f0f16;
+    --border: #18181f;
+    --border2: #222230;
+    --red: #d63030;
+    --red-dim: #6a1010;
+    --red-glow: rgba(214,48,48,0.10);
+    --gold: #b89a3c;
+    --blue: #2870d0;
+    --green: #28a060;
+    --white: #ede9e0;
+    --muted: #52525a;
+    --muted2: #303038;
+    --muted3: #1a1a22;
+    --px: clamp(20px, 5vw, 56px);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Barlow Condensed', sans-serif;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.03) 3px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 var(--px);
+    height: 54px;
+    background: rgba(4,4,6,0.95);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(22px, 5vw, 28px);
+    letter-spacing: 6px;
+    color: var(--white);
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .nav-logo span { color: var(--red); }
+
+  .nav-links {
+    display: flex; gap: clamp(16px, 3vw, 40px);
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.22em;
+    color: var(--muted); text-decoration: none; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--white); }
+
+  .nav-cta {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.18em;
+    color: var(--red); border: 1px solid var(--red-dim);
+    padding: 7px 16px; text-decoration: none; text-transform: uppercase;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .nav-cta:hover { background: var(--red-glow); border-color: var(--red); }
+
+  @media (max-width: 600px) {
+    .nav-links { display: none; }
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 80px var(--px) clamp(48px, 8vw, 80px);
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(214,48,48,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(214,48,48,0.035) 1px, transparent 1px);
+    background-size: clamp(40px,6vw,60px) clamp(40px,6vw,60px);
+  }
+
+  .hero-glow {
+    position: absolute; bottom: -20%; left: -10%;
+    width: min(900px, 140vw); height: min(900px, 140vw);
+    background: radial-gradient(circle, rgba(214,48,48,0.07) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .hero-ghost {
+    position: absolute; right: -2%; bottom: 0;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(100px, 28vw, 420px);
+    color: rgba(214,48,48,0.022);
+    letter-spacing: -6px;
+    pointer-events: none; user-select: none;
+    line-height: 1;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(8px, 1.8vw, 9px); letter-spacing: 0.28em;
+    color: var(--red); border: 1px solid var(--red-dim);
+    padding: 5px 12px; margin-bottom: clamp(18px, 3vw, 28px);
+    width: fit-content; position: relative;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-badge::before {
+    content: ''; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--red);
+    animation: blink 1.4s infinite; flex-shrink: 0;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.15} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 14vw, 170px);
+    line-height: 0.85; letter-spacing: 3px;
+    position: relative;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero h1 .red { color: var(--red); }
+
+  .hero-sub {
+    margin-top: clamp(18px, 3vw, 28px);
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 1.8vw, 11px);
+    color: var(--muted); letter-spacing: 0.06em;
+    line-height: 2; max-width: 520px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-sub strong { color: var(--white); }
+
+  .hero-actions {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    margin-top: clamp(28px, 4vw, 40px);
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .btn-primary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(16px, 3vw, 20px); letter-spacing: 3px;
+    color: var(--bg); background: var(--red);
+    padding: clamp(12px,2vw,14px) clamp(24px,4vw,40px);
+    text-decoration: none; transition: all 0.2s;
+  }
+  .btn-primary:hover { background: #b82020; }
+
+  .btn-secondary {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(16px, 3vw, 20px); letter-spacing: 3px;
+    color: var(--muted); border: 1px solid var(--border2);
+    padding: clamp(12px,2vw,14px) clamp(24px,4vw,40px);
+    text-decoration: none; transition: all 0.2s;
+  }
+  .btn-secondary:hover { color: var(--white); border-color: var(--muted); }
+
+  /* ── TICKER ── */
+  .ticker {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 13px 0; overflow: hidden; white-space: nowrap;
+  }
+  .ticker-inner { display: inline-block; animation: ticker 28s linear infinite; }
+  .ticker-inner span {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.28em;
+    color: var(--muted); margin: 0 clamp(20px, 4vw, 40px);
+  }
+  .ticker-inner span.acc { color: var(--red); }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  /* ── SECTION BASE ── */
+  section { padding: clamp(60px, 10vw, 110px) var(--px); position: relative; }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.4em;
+    color: var(--red); text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after {
+    content: ''; height: 1px; background: var(--border2); width: 50px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 8vw, 82px);
+    line-height: 0.9; letter-spacing: 2px; margin-bottom: 16px;
+  }
+  .section-title span { color: var(--red); }
+
+  /* ── PROBLEM ── */
+  .problem { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  .problem-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0; margin-top: clamp(32px, 5vw, 60px);
+    border: 1px solid var(--border);
+  }
+
+  .problem-item {
+    padding: clamp(24px, 4vw, 40px);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .problem-item:hover { background: var(--muted3); }
+  .problem-item:nth-child(even) { border-right: none; }
+  .problem-item:nth-last-child(-n+2) { border-bottom: none; }
+
+  .problem-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 7vw, 60px);
+    color: var(--muted2); line-height: 1; margin-bottom: 10px;
+  }
+  .problem-item h3 {
+    font-size: clamp(14px, 2.5vw, 18px); font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .problem-item p {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 1.5vw, 11px); color: var(--muted); line-height: 1.9;
+  }
+
+  @media (max-width: 500px) {
+    .problem-grid { grid-template-columns: 1fr; }
+    .problem-item { border-right: none !important; border-bottom: 1px solid var(--border) !important; }
+    .problem-item:last-child { border-bottom: none !important; }
+  }
+
+  /* ── FEATURES ── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: clamp(32px, 5vw, 60px);
+  }
+
+  @media (max-width: 700px) { .features-grid { grid-template-columns: 1fr; } }
+  @media (min-width: 701px) and (max-width: 1000px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .feature-card {
+    background: var(--bg); padding: clamp(28px, 4vw, 40px) clamp(24px, 3vw, 36px);
+    position: relative; transition: background 0.2s;
+  }
+  .feature-card:hover { background: var(--muted3); }
+  .feature-card.featured { background: var(--surface2); border: 1px solid var(--red-dim); margin: -1px; z-index: 1; }
+
+  .feature-icon {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.28em;
+    color: var(--red); border: 1px solid var(--red-dim);
+    display: inline-block; padding: 4px 10px; margin-bottom: 24px;
+  }
+  .feature-card h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(22px, 3.5vw, 28px); letter-spacing: 2px; margin-bottom: 12px;
+  }
+  .feature-card p {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 1.5vw, 10px); color: var(--muted); line-height: 2;
+  }
+  .feature-tag {
+    position: absolute; top: 16px; right: 16px;
+    font-family: 'Space Mono', monospace; font-size: 8px;
+    letter-spacing: 0.18em; color: var(--red);
+    background: var(--red-glow); padding: 3px 8px;
+    border: 1px solid var(--red-dim);
+  }
+
+  /* ── STATS ── */
+  .stats-section { background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0; }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
+
+  @media (max-width: 600px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat-item {
+    padding: clamp(28px, 5vw, 50px) clamp(20px, 4vw, 40px);
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+
+  @media (max-width: 600px) {
+    .stat-item:nth-child(even) { border-right: none; }
+    .stat-item:nth-child(1), .stat-item:nth-child(2) { border-bottom: 1px solid var(--border); }
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(44px, 8vw, 72px); line-height: 1; letter-spacing: 2px;
+  }
+  .stat-num.red { color: var(--red); }
+  .stat-num.gold { color: var(--gold); }
+  .stat-num.blue { color: var(--blue); }
+  .stat-num.green { color: var(--green); }
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(8px, 1.5vw, 9px); color: var(--muted);
+    letter-spacing: 0.25em; margin-top: 8px; text-transform: uppercase;
+  }
+
+  /* ── HOW IT WORKS ── */
+  .howitworks { background: var(--surface); }
+
+  .steps { margin-top: clamp(32px, 5vw, 60px); border: 1px solid var(--border); }
+
+  .step {
+    display: grid;
+    grid-template-columns: clamp(52px,8vw,80px) 1fr auto;
+    align-items: start; gap: 0;
+    padding: clamp(22px, 3vw, 36px) clamp(20px, 4vw, 40px);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+  }
+  .step:last-child { border-bottom: none; }
+  .step:hover { background: var(--muted3); }
+
+  .step-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(38px, 6vw, 52px); color: var(--muted2); line-height: 1;
+  }
+  .step-content h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(20px, 3vw, 26px); letter-spacing: 2px;
+    margin-bottom: 8px; margin-top: clamp(6px, 1vw, 10px);
+  }
+  .step-content p {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 1.5vw, 10px); color: var(--muted); line-height: 2;
+    max-width: 500px;
+  }
+  .step-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px; letter-spacing: 0.2em;
+    color: var(--muted); border: 1px solid var(--border2);
+    padding: 5px 10px; white-space: nowrap; margin-top: 10px;
+    align-self: start;
+  }
+
+  @media (max-width: 600px) {
+    .step { grid-template-columns: clamp(44px,10vw,60px) 1fr; }
+    .step-tag { display: none; }
+  }
+
+  /* ── PRICING ── */
+  .pricing-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: clamp(32px, 5vw, 60px);
+  }
+
+  @media (max-width: 800px) {
+    .pricing-grid { grid-template-columns: 1fr; background: transparent; border: none; gap: 12px; }
+    .price-card.featured { margin: 0 !important; border: 1px solid var(--red-dim) !important; }
+  }
+
+  .price-card { background: var(--bg); padding: clamp(28px,4vw,48px) clamp(22px,3vw,36px); }
+  .price-card.featured {
+    background: var(--surface2); position: relative;
+    border: 1px solid var(--red-dim); margin: -1px; z-index: 1;
+  }
+
+  .price-tier {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    letter-spacing: 0.3em; color: var(--muted); margin-bottom: 18px;
+  }
+  .price-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 72px); line-height: 1; letter-spacing: 2px; margin-bottom: 4px;
+  }
+  .price-card.featured .price-amount { color: var(--red); }
+  .price-period {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    color: var(--muted); letter-spacing: 0.18em; margin-bottom: 30px;
+  }
+
+  .price-features { list-style: none; margin-bottom: 36px; }
+  .price-features li {
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    color: var(--muted); padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; line-height: 1.4;
+  }
+  .price-features li::before { content: '▸'; color: var(--red); font-size: 10px; flex-shrink: 0; }
+  .price-features li.dim { color: var(--muted2); }
+  .price-features li.dim::before { color: var(--muted2); }
+
+  .price-btn {
+    display: block; text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(16px, 2.5vw, 18px); letter-spacing: 3px;
+    padding: 13px; text-decoration: none; transition: all 0.2s;
+  }
+  .price-btn.outline { border: 1px solid var(--border2); color: var(--muted); }
+  .price-btn.outline:hover { color: var(--white); border-color: var(--muted); }
+  .price-btn.solid { background: var(--red); color: var(--bg); }
+  .price-btn.solid:hover { background: #b82020; }
+
+  .featured-badge {
+    position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+    font-family: 'Space Mono', monospace; font-size: 8px;
+    letter-spacing: 0.22em; color: var(--bg);
+    background: var(--red); padding: 4px 14px; white-space: nowrap;
+  }
+
+  /* ── TESTIMONIALS ── */
+  .testimonials { background: var(--surface); }
+
+  .testi-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border);
+    margin-top: clamp(32px, 5vw, 60px);
+  }
+  @media (max-width: 700px) { .testi-grid { grid-template-columns: 1fr; } }
+  @media (min-width: 701px) and (max-width: 960px) { .testi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .testi-card { background: var(--bg); padding: clamp(24px, 4vw, 40px) clamp(20px, 3vw, 32px); }
+  .testi-stars { font-size: 11px; color: var(--gold); letter-spacing: 3px; margin-bottom: 18px; }
+  .testi-text {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 1.5vw, 10px); color: var(--muted);
+    line-height: 2.2; margin-bottom: 24px; font-style: italic;
+  }
+  .testi-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(16px, 2.5vw, 18px); letter-spacing: 2px;
+  }
+  .testi-meta {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px; color: var(--muted); letter-spacing: 0.18em; margin-top: 4px;
+  }
+
+  /* ── CTA ── */
+  .cta-section {
+    text-align: center;
+    padding: clamp(80px, 12vw, 140px) var(--px);
+    position: relative; overflow: hidden;
+  }
+  .cta-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(214,48,48,0.07) 0%, transparent 65%);
+  }
+  .cta-section h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(54px, 12vw, 130px);
+    line-height: 0.85; letter-spacing: 3px;
+    position: relative; margin-bottom: 24px;
+  }
+  .cta-section h2 span { color: var(--red); }
+  .cta-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 1.5vw, 10px); color: var(--muted);
+    letter-spacing: 0.15em; margin-bottom: 40px; position: relative;
+  }
+  .cta-form {
+    display: flex; flex-direction: row; flex-wrap: nowrap;
+    justify-content: center; gap: 0;
+    max-width: 460px; margin: 0 auto; position: relative;
+  }
+  .cta-input {
+    flex: 1; min-width: 0;
+    background: var(--surface); border: 1px solid var(--border2); border-right: none;
+    color: var(--white); font-family: 'Space Mono', monospace;
+    font-size: clamp(10px, 2vw, 11px); padding: 14px 16px;
+    letter-spacing: 0.05em; outline: none;
+  }
+  .cta-input::placeholder { color: var(--muted); }
+  .cta-submit {
+    background: var(--red); border: 1px solid var(--red);
+    color: var(--bg); font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(15px, 2.5vw, 18px); letter-spacing: 3px;
+    padding: 14px clamp(18px, 3vw, 28px); cursor: pointer;
+    transition: background 0.2s; white-space: nowrap; flex-shrink: 0;
+  }
+  .cta-submit:hover { background: #b82020; }
+
+  @media (max-width: 420px) {
+    .cta-form { flex-direction: column; }
+    .cta-input { border-right: 1px solid var(--border2); border-bottom: none; }
+    .cta-submit { padding: 14px; }
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: clamp(40px, 6vw, 60px) var(--px);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(32px, 5vw, 60px);
+    align-items: start;
+  }
+  @media (max-width: 640px) { footer { grid-template-columns: 1fr; } }
+
+  .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 6px; }
+  .footer-logo span { color: var(--red); }
+  .footer-tagline { font-family: 'Space Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 0.2em; margin-top: 6px; }
+
+  .footer-links { display: flex; flex-wrap: wrap; gap: clamp(24px, 5vw, 56px); justify-content: flex-end; }
+  @media (max-width: 640px) { .footer-links { justify-content: flex-start; } }
+
+  .footer-col h4 {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    letter-spacing: 0.3em; color: var(--red); text-transform: uppercase; margin-bottom: 14px;
+  }
+  .footer-col a {
+    display: block; font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 0.14em;
+    color: var(--muted); text-decoration: none; margin-bottom: 10px;
+    transition: color 0.2s;
+  }
+  .footer-col a:hover { color: var(--white); }
+
+  .footer-bottom {
+    border-top: 1px solid var(--border);
+    padding: 18px var(--px);
+    display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: space-between; align-items: center;
+  }
+  .footer-bottom p {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px; color: var(--muted); letter-spacing: 0.18em;
+  }
+
+  /* ── SCROLL REVEAL ── */
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">FOR<span>G</span>E</a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#protocol">Protocol</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+  </ul>
+  <a href="#signup" class="nav-cta">Early Access</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-ghost">FORGE</div>
+  <div class="hero-badge">SYSTEM ONLINE — AI TRAINING v1.0</div>
+  <h1>YOUR BODY.<br><span class="red">RE-ENGINEERED.</span></h1>
+  <p class="hero-sub">
+    <strong>FORGE</strong> is an AI-powered training system that builds hyper-personalized
+    workout protocols and nutrition blueprints. Gym, calisthenics, or both —
+    it adapts in real time to your performance, recovery, and goals.
+    <strong>No templates. No guesswork. Just results.</strong>
+  </p>
+  <div class="hero-actions">
+    <a href="#signup" class="btn-primary">Start Protocol</a>
+    <a href="#protocol" class="btn-secondary">See How It Works</a>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="acc">▶ FORGE AI</span><span>ADAPTIVE PERIODIZATION</span>
+    <span class="acc">▶</span><span>GYM + CALISTHENICS</span>
+    <span class="acc">▶</span><span>REAL-TIME NUTRITION</span>
+    <span class="acc">▶</span><span>PERFORMANCE TRACKING</span>
+    <span class="acc">▶</span><span>MISTAKE ANALYSIS</span>
+    <span class="acc">▶</span><span>PROGRESSIVE OVERLOAD ENGINE</span>
+    <span class="acc">▶ FORGE AI</span><span>ADAPTIVE PERIODIZATION</span>
+    <span class="acc">▶</span><span>GYM + CALISTHENICS</span>
+    <span class="acc">▶</span><span>REAL-TIME NUTRITION</span>
+    <span class="acc">▶</span><span>PERFORMANCE TRACKING</span>
+    <span class="acc">▶</span><span>MISTAKE ANALYSIS</span>
+    <span class="acc">▶</span><span>PROGRESSIVE OVERLOAD ENGINE</span>
+    <span class="acc">▶</span>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="problem">
+  <div class="section-label">// problem</div>
+  <h2 class="section-title">Why You're<br><span>Still Not Growing</span></h2>
+  <div class="problem-grid reveal">
+    <div class="problem-item">
+      <div class="problem-number">01</div>
+      <h3>Generic Plans Don't Know You</h3>
+      <p>YouTube routines and app templates are built for a fictional average person. They don't account for your injury history, schedule, strength imbalances, or recovery rate.</p>
+    </div>
+    <div class="problem-item">
+      <div class="problem-number">02</div>
+      <h3>No Progression System</h3>
+      <p>Most people do the same weights for years. Without a calculated progressive overload protocol, your body adapts and stops responding — gains plateau permanently.</p>
+    </div>
+    <div class="problem-item">
+      <div class="problem-number">03</div>
+      <h3>Diet Is Disconnected</h3>
+      <p>Your training splits and nutrition live in separate apps. They should be one unified system that updates automatically when your training intensity changes.</p>
+    </div>
+    <div class="problem-item">
+      <div class="problem-number">04</div>
+      <h3>Mistakes Go Unnoticed</h3>
+      <p>Skipping meals, sleeping 5 hours, overtraining — these silent gains killers add up. Without a system flagging them in real time, you bleed progress daily.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-label">// system features</div>
+  <h2 class="section-title">The Full<br><span>Arsenal</span></h2>
+  <div class="features-grid reveal">
+    <div class="feature-card">
+      <div class="feature-icon">MODULE 01</div>
+      <h3>AI Workout Engine</h3>
+      <p>Builds your weekly split from 40+ data points: training history, equipment, weak points, recovery status, and goal vector. Recalculates every week.</p>
+    </div>
+    <div class="feature-card featured">
+      <div class="feature-tag">CORE SYSTEM</div>
+      <div class="feature-icon">MODULE 02</div>
+      <h3>Progressive Overload Protocol</h3>
+      <p>Every set, rep, and rest period is calculated. FORGE tracks your performance curve and pushes you at exactly the right threshold — not too easy, never impossible.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">MODULE 03</div>
+      <h3>Smart Meal Blueprint</h3>
+      <p>Dynamic calorie and macro targets that shift with your training volume. Synced to your schedule, food preferences, and daily step count.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">MODULE 04</div>
+      <h3>Daily Ops Checklist</h3>
+      <p>Morning readiness check, hydration targets, pre/post workout nutrition windows, and sleep quality logging — all in one tactical interface.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">MODULE 05</div>
+      <h3>Gains Leak Detector</h3>
+      <p>AI identifies patterns in your logs that correlate with poor performance: under-eating, overtraining, sleep debt. Flags them before they compound.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">MODULE 06</div>
+      <h3>Gym + Calisthenics Hybrid</h3>
+      <p>Whether you're squatting barbells or training bodyweight, FORGE builds bridged programs that translate strength across both modalities.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-section">
+  <div class="stats-row reveal">
+    <div class="stat-item"><div class="stat-num red">40+</div><div class="stat-label">Data Points Per Profile</div></div>
+    <div class="stat-item"><div class="stat-num gold">92%</div><div class="stat-label">Users Hit 8-Week Goal</div></div>
+    <div class="stat-item"><div class="stat-num blue">3x</div><div class="stat-label">Faster vs Generic Plans</div></div>
+    <div class="stat-item"><div class="stat-num green">0</div><div class="stat-label">Cookie-Cutter Templates</div></div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="howitworks" id="protocol">
+  <div class="section-label">// the protocol</div>
+  <h2 class="section-title">How FORGE<br><span>Builds You</span></h2>
+  <div class="steps reveal">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <h3>Deep Intake Assessment</h3>
+        <p>You answer 40+ questions across training history, physiology, lifestyle, equipment access, and goals. FORGE constructs a complete athlete profile — your personal training DNA.</p>
+      </div>
+      <div class="step-tag">~8 MIN ONBOARDING</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <h3>AI Generates Your Protocol</h3>
+        <p>The AI synthesizes your profile against proven training methodologies and outputs a full 8-week block with daily workout and meal plan — in seconds.</p>
+      </div>
+      <div class="step-tag">GENERATED IN SECONDS</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-content">
+        <h3>Train, Log, Adapt</h3>
+        <p>Each session you log performance. FORGE tracks velocity, volume, and trend lines. Every week, the AI audits your data and recalibrates — adding load, adjusting volume, flagging deload needs.</p>
+      </div>
+      <div class="step-tag">WEEKLY RECALIBRATION</div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-content">
+        <h3>Nutrition Syncs Automatically</h3>
+        <p>High volume training day? Macros increase. Rest day? System shifts to recovery mode. Your meal plan is a living document tied directly to your output.</p>
+      </div>
+      <div class="step-tag">DYNAMIC NUTRITION</div>
+    </div>
+    <div class="step">
+      <div class="step-num">05</div>
+      <div class="step-content">
+        <h3>Compound. Dominate. Repeat.</h3>
+        <p>After 8 weeks, FORGE runs a full performance review, identifies your growth levers, and generates the next block — harder, smarter, and more tailored than the last.</p>
+      </div>
+      <div class="step-tag">INFINITE PROGRESSION</div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-label">// access tiers</div>
+  <h2 class="section-title">Choose Your<br><span>Protocol</span></h2>
+  <div class="pricing-grid reveal">
+    <div class="price-card">
+      <div class="price-tier">// RECRUIT</div>
+      <div class="price-amount">FREE</div>
+      <div class="price-period">FOREVER — LIMITED ACCESS</div>
+      <ul class="price-features">
+        <li>Basic workout plan (1 modality)</li>
+        <li>Static meal targets</li>
+        <li>7-day history</li>
+        <li>Daily checklist</li>
+        <li class="dim">AI weekly recalibration</li>
+        <li class="dim">Gains leak detection</li>
+        <li class="dim">Hybrid gym + calisthenics</li>
+      </ul>
+      <a href="#signup" class="price-btn outline">Start Free</a>
+    </div>
+    <div class="price-card featured">
+      <div class="featured-badge">MOST POPULAR</div>
+      <div class="price-tier">// OPERATOR</div>
+      <div class="price-amount">$19</div>
+      <div class="price-period">PER MONTH — CANCEL ANYTIME</div>
+      <ul class="price-features">
+        <li>Full AI workout engine</li>
+        <li>Dynamic nutrition system</li>
+        <li>Progressive overload protocol</li>
+        <li>Unlimited history</li>
+        <li>Weekly AI recalibration</li>
+        <li>Gains leak detection</li>
+        <li>Gym + calisthenics hybrid</li>
+      </ul>
+      <a href="#signup" class="price-btn solid">Activate Now</a>
+    </div>
+    <div class="price-card">
+      <div class="price-tier">// ELITE</div>
+      <div class="price-amount">$49</div>
+      <div class="price-period">PER MONTH — FULL SYSTEM</div>
+      <ul class="price-features">
+        <li>Everything in Operator</li>
+        <li>1-on-1 AI coach sessions</li>
+        <li>Blood work integration</li>
+        <li>Recovery biometric sync</li>
+        <li>Custom supplement stack</li>
+        <li>Advanced periodization blocks</li>
+        <li>Priority 24h support</li>
+      </ul>
+      <a href="#signup" class="price-btn outline">Go Elite</a>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-label">// field reports</div>
+  <h2 class="section-title">Proven by<br><span>Real Athletes</span></h2>
+  <div class="testi-grid reveal">
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-text">"I've used every fitness app on the market. FORGE is the only one that made me feel like it actually knows me. The progressive overload calculations alone are worth the price."</p>
+      <div class="testi-author">
+        <div class="testi-name">ARJUN MEHTA</div>
+        <div class="testi-meta">// POWERLIFTER — 3YR USER</div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-text">"Went from struggling with muscle-up progressions to hitting 5 clean reps in 10 weeks. The calisthenics progression tree in FORGE is unlike anything I've seen."</p>
+      <div class="testi-author">
+        <div class="testi-name">YUKI NAKAMURA</div>
+        <div class="testi-meta">// CALISTHENICS ATHLETE</div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="testi-stars">★★★★★</div>
+      <p class="testi-text">"The gains leak detector caught that I was under-eating on training days for months. Fixed that one thing — my recovery completely transformed. Game changer."</p>
+      <div class="testi-author">
+        <div class="testi-name">MARCUS COLE</div>
+        <div class="testi-meta">// HYBRID ATHLETE — 18 MONTHS</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="signup">
+  <div class="cta-bg"></div>
+  <h2>STOP WASTING<br><span>REPS.</span></h2>
+  <p class="cta-sub">Join the early access list. Protocol drops soon.</p>
+  <div class="cta-form">
+    <input type="email" class="cta-input" placeholder="your@email.com">
+    <button class="cta-submit">ACTIVATE</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">FOR<span>G</span>E</div>
+    <div class="footer-tagline">// AI TRAINING PROTOCOL SYSTEM</div>
+  </div>
+  <div class="footer-links">
+    <div class="footer-col">
+      <h4>// System</h4>
+      <a href="#">Features</a>
+      <a href="#">Protocol</a>
+      <a href="#">Pricing</a>
+    </div>
+    <div class="footer-col">
+      <h4>// Legal</h4>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </div>
+    <div class="footer-col">
+      <h4>// Contact</h4>
+      <a href="#">Support</a>
+      <a href="#">Careers</a>
+    </div>
+  </div>
+</footer>
+<div class="footer-bottom">
+  <p>© 2025 FORGE AI — ALL RIGHTS RESERVED</p>
+  <p>BUILT FOR THOSE WHO REFUSE TO PLATEAU</p>
+</div>
+
+<script>
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.07 });
+  document.querySelectorAll('.reveal').forEach(r => io.observe(r));
+</script>
+</body>
+</html>
